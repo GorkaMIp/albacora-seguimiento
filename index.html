@@ -171,7 +171,7 @@ data=rows;data.forEach(renderPoint);counts();
 
 function renderPoint(r){const n=r.id,answered=!!(r.respuesta||'').trim();
 nav.insertAdjacentHTML('beforeend',`<a href="#p${n}" data-key="${esc((n+' '+r.titulo+' '+r.responsables).toLowerCase())}">${String(n).padStart(2,'0')} · ${esc(r.titulo)}</a>`);
-root.insertAdjacentHTML('beforeend',`<section class="item" id="p${n}" data-key="${esc((n+' '+r.titulo+' '+r.responsables+' '+r.pregunta).toLowerCase())}"><div class="top"><span class="num">PUNTO ${String(n).padStart(2,'0')}</span><span class="badge ${answered?'answered':''}" id="status${n}">${answered?'Contestado':'Pendiente'}</span></div><h2>${esc(r.titulo)}</h2><div class="owners"><strong>Responsables:</strong> ${esc(r.responsables)}</div><h3>Pregunta</h3><div class="question">${esc(r.pregunta)}</div><h3 id="r${n}">Respuesta</h3><textarea id="answer${n}" aria-label="Respuesta al punto ${n}" placeholder="Escribe aquí la respuesta...">${esc(r.respuesta)}</textarea><h3>Acciones propuestas</h3><textarea id="action${n}" aria-label="Acciones propuestas para el punto ${n}" placeholder="Escribe las acciones propuestas para este punto...">${esc(r.accion)}</textarea><div class="action-check"><label><input type="checkbox" id="done${n}" ${r.hecho?'checked':''}> Acción realizada</label></div><div class="edit-tools"><button type="button" data-save="${n}">Guardar respuesta y acciones</button><button type="button" data-verify="${n}">Comprobar guardado</button><span id="saved${n}" class="save-note" aria-live="polite">${r.updated_at?'Última modificación: '+esc(fmt(r)):'Pendiente de respuesta'}</span></div><div class="actions"><a href="#r${n}">Ir directamente a la respuesta ↓</a><a href="#p${n}" data-copy="${n}">Copiar enlace al punto</a><a href="#nav">↑ Volver al índice</a></div></section>`);}
+root.insertAdjacentHTML('beforeend',`<section class="item" id="p${n}" data-key="${esc((n+' '+r.titulo+' '+r.responsables+' '+r.pregunta).toLowerCase())}"><div class="top"><span class="num">PUNTO ${String(n).padStart(2,'0')}</span><span class="badge ${answered?'answered':''}" id="status${n}">${answered?'Contestado':'Pendiente'}</span></div><h2>${esc(r.titulo)}</h2><div class="owners"><strong>Responsables:</strong> ${esc(r.responsables)}</div><h3>Pregunta</h3><div class="question">${esc(r.pregunta)}</div><h3 id="r${n}">Respuesta</h3><textarea id="answer${n}" aria-label="Respuesta al punto ${n}" placeholder="Escribe aquí la respuesta...">${esc(r.respuesta)}</textarea><h3>Acciones propuestas</h3><textarea id="action${n}" aria-label="Acciones propuestas para el punto ${n}" placeholder="Escribe las acciones propuestas para este punto...">${esc(r.accion)}</textarea><div class="action-check"><label><input type="checkbox" id="done${n}" ${r.hecho?'checked':''}> Acción realizada</label></div><div class="edit-tools"><button type="button" data-save="${n}">Guardar respuesta y acciones</button><button type="button" data-verify="${n}">Comprobar guardado</button><button type="button" data-delete="${n}" style="color:#b42318;border-color:#b42318">🗑 Eliminar pregunta</button><span id="saved${n}" class="save-note" aria-live="polite">${r.updated_at?'Última modificación: '+esc(fmt(r)):'Pendiente de respuesta'}</span></div><div class="actions"><a href="#r${n}">Ir directamente a la respuesta ↓</a><a href="#p${n}" data-copy="${n}">Copiar enlace al punto</a><a href="#nav">↑ Volver al índice</a></div></section>`);}
 function counts(){const a=data.filter(r=>(r.respuesta||'').trim()).length;document.getElementById('totalCount').textContent=data.length;document.getElementById('answeredCount').textContent=a;document.getElementById('pendingCount').textContent=data.length-a}
 function setStatus(n,ans){const s=document.getElementById('status'+n);const a=!!(ans||'').trim();s.textContent=a?'Contestado':'Pendiente';s.classList.toggle('answered',a)}
 
@@ -191,9 +191,24 @@ root.addEventListener('change',e=>{const m=/^done(\d+)$/.exec(e.target.id||'');i
 root.addEventListener('click',e=>{const s=e.target.closest('[data-save]');if(s){const n=+s.dataset.save;clearTimeout(pending.get(n));pending.delete(n);saveOne(n)}
  const v=e.target.closest('[data-verify]');if(v)verifyOne(+v.dataset.verify);
  const c=e.target.closest('[data-copy]');if(c){e.preventDefault();const url=location.href.split('#')[0]+'#p'+c.dataset.copy;navigator.clipboard?.writeText(url).then(()=>c.textContent='Enlace copiado').catch(()=>c.textContent=url)}});
-
+/* ---------- Eliminar preguntas ---------- */
+function removePoint(id){
+ data=data.filter(r=>r.id!==id);
+ document.getElementById('p'+id)?.remove();
+ nav.querySelector('a[href="#p'+id+'"]')?.remove();
+ counts();
+}
+root.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-delete]');if(!b)return;
+ const n=+b.dataset.delete;const r=data.find(x=>x.id===n);
+ if(!confirm('¿Eliminar el punto '+String(n).padStart(2,'0')+' · '+(r?r.titulo:'')+'?\nSe borrará para todo el equipo y no se puede deshacer.'))return;
+ note(n,'Eliminando...');
+ const {error,count}=await sb.from('puntos').delete({count:'exact'}).eq('id',n);
+ if(error||!count){note(n,'⚠ No se ha podido eliminar'+(error?': '+error.message:' (sin permiso)'),false);return}
+ removePoint(n);
+});
 /* ---------- Tiempo real: cambios de otros usuarios ---------- */
-sb.channel('puntos-rt').on('postgres_changes',{event:'*',schema:'public',table:'puntos'},({eventType,new:r})=>{
+sb.channel('puntos-rt').on('postgres_changes',{event:'*',schema:'public',table:'puntos'},({eventType,new:r,old:o})=>{if(eventType==='DELETE'){if(o&&o.id)removePoint(o.id);return}
  if(!r||!r.id)return;const ex=data.find(x=>x.id===r.id);
  if(eventType==='INSERT'&&!ex){data.push(r);data.sort((a,b)=>a.id-b.id);renderPoint(r);counts();applyFilter();return}
  if(!ex)return;Object.assign(ex,r);
