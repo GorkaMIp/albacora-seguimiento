@@ -220,8 +220,10 @@ sb.channel('puntos-rt').on('postgres_changes',{event:'*',schema:'public',table:'
 }).subscribe();
 
 /* ---------- Nuevas preguntas ---------- */
-function applyFilter(){const v=document.getElementById('search').value.toLowerCase().trim();document.querySelectorAll('[data-key]').forEach(x=>x.hidden=!x.dataset.key.includes(v))}
+function applyFilter(){const v=document.getElementById('search').value.toLowerCase().trim();const f=document.getElementById('statusFilter')?.value||'all';document.querySelectorAll('[data-key]').forEach(x=>{const id=+((x.id||x.getAttribute('href')||'').replace(/\D/g,''));const r=data.find(d=>d.id===id);const ans=!!(r&&(r.respuesta||'').trim());const okEstado=f==='all'||(f==='si'&&ans)||(f==='no'&&!ans);x.hidden=!(x.dataset.key.includes(v)&&okEstado)})}
 document.getElementById('search').addEventListener('input',applyFilter);
+document.getElementById('search').insertAdjacentHTML('afterend','<label style="display:block;margin-top:8px;font-size:.9em;font-weight:600">Estado: <select id="statusFilter" style="margin-left:6px;padding:6px 10px;border:1px solid #c9e6da;border-radius:8px;background:#fff;color:#176a48;font-weight:600"><option value="all">Todas</option><option value="si">Con respuesta</option><option value="no">Sin respuesta</option></select></label>');
+document.getElementById('statusFilter').addEventListener('change',applyFilter);
 document.getElementById('addForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('addMsg');
  const titulo=document.getElementById('newTitle').value.trim(),responsables=document.getElementById('newOwners').value.trim(),pregunta=document.getElementById('newQuestion').value.trim();
  if(!titulo||!pregunta){msg.textContent='Completa el título y la pregunta.';return}
