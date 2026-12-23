@@ -156,6 +156,8 @@ body>.wrap{max-width:1160px;margin:0 auto;padding:30px 22px}
 #newArea{margin-left:0;width:100%;padding:9px}
 button.notify{background:#c9e6da;color:#176a48}
 button.notify:hover{background:#b6dccb}
+button.notify:disabled{opacity:.5;cursor:not-allowed}
+.edit-tools{flex-wrap:wrap}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -194,7 +196,7 @@ data=rows;data.forEach(renderPoint);counts();
 
 function renderPoint(r){const n=r.id,answered=!!(r.respuesta||'').trim();
 nav.insertAdjacentHTML('beforeend',`<a href="#p${n}" data-key="${esc((n+' '+r.titulo+' '+r.responsables).toLowerCase())}">${String(n).padStart(2,'0')} · ${esc(r.titulo)}</a>`);
-root.insertAdjacentHTML('beforeend',`<section class="item" id="p${n}" data-key="${esc((n+' '+r.titulo+' '+r.responsables+' '+r.pregunta).toLowerCase())}"><div class="top"><span class="num">PUNTO ${String(n).padStart(2,'0')}</span><span class="badge ${answered?'answered':''}" id="status${n}">${answered?'Contestado':'Pendiente'}</span></div><h2>${esc(r.titulo)}</h2><div class="owners"><strong>Responsables:</strong> ${esc(r.responsables)}</div><div class="area-row"><label>Área:<select class="area-sel" data-area="${n}" aria-label="Área del punto ${n}">${areaOptions(r.area)}</select></label></div><h3>Pregunta</h3><div class="question">${esc(r.pregunta)}</div><h3 id="r${n}">Respuesta</h3><textarea id="answer${n}" aria-label="Respuesta al punto ${n}" placeholder="Escribe aquí la respuesta...">${esc(r.respuesta)}</textarea><h3>Acciones propuestas</h3><textarea id="action${n}" aria-label="Acciones propuestas para el punto ${n}" placeholder="Escribe las acciones propuestas para este punto...">${esc(r.accion)}</textarea><div class="action-check"><label><input type="checkbox" id="done${n}" ${r.hecho?'checked':''}> Acción realizada</label></div><div class="adj"><div class="adj-list" id="adjList${n}"></div><label class="adj-btn">📎 Adjuntar imagen<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-upload="${n}" hidden></label><span class="adj-hint">o pega una captura (Ctrl+V) en la respuesta</span> <span id="adjMsg${n}" class="save-note" aria-live="polite"></span></div><div class="edit-tools"><button type="button" data-save="${n}">Guardar respuesta y acciones</button><button type="button" data-verify="${n}">Comprobar guardado</button><button type="button" class="notify" data-notify="${n}">✉ Notificar responsables</button>${n>16?'<button type="button" data-delete="'+n+'" style="color:#c9e6da;border-color:#c9e6da">🗑 Eliminar pregunta</button>':''}<span id="saved${n}" class="save-note" aria-live="polite">${r.updated_at?'Última modificación: '+esc(fmt(r)):'Pendiente de respuesta'}</span></div><div class="actions"><a href="#r${n}">Ir directamente a la respuesta ↓</a><a href="#p${n}" data-copy="${n}">Copiar enlace al punto</a><a href="#nav">↑ Volver al índice</a></div></section>`);}
+root.insertAdjacentHTML('beforeend',`<section class="item" id="p${n}" data-key="${esc((n+' '+r.titulo+' '+r.responsables+' '+r.pregunta).toLowerCase())}"><div class="top"><span class="num">PUNTO ${String(n).padStart(2,'0')}</span><span class="badge ${answered?'answered':''}" id="status${n}">${answered?'Contestado':'Pendiente'}</span></div><h2>${esc(r.titulo)}</h2><div class="owners"><strong>Responsables:</strong> ${esc(r.responsables)}</div><div class="area-row"><label>Área:<select class="area-sel" data-area="${n}" aria-label="Área del punto ${n}">${areaOptions(r.area)}</select></label></div><h3>Pregunta</h3><div class="question">${esc(r.pregunta)}</div><h3 id="r${n}">Respuesta</h3><textarea id="answer${n}" aria-label="Respuesta al punto ${n}" placeholder="Escribe aquí la respuesta...">${esc(r.respuesta)}</textarea><h3>Acciones propuestas</h3><textarea id="action${n}" aria-label="Acciones propuestas para el punto ${n}" placeholder="Escribe las acciones propuestas para este punto...">${esc(r.accion)}</textarea><div class="action-check"><label><input type="checkbox" id="done${n}" ${r.hecho?'checked':''}> Acción realizada</label></div><div class="adj"><div class="adj-list" id="adjList${n}"></div><label class="adj-btn">📎 Adjuntar imagen<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-upload="${n}" hidden></label><span class="adj-hint">o pega una captura (Ctrl+V) en la respuesta</span> <span id="adjMsg${n}" class="save-note" aria-live="polite"></span></div><div class="edit-tools"><button type="button" data-save="${n}">Guardar respuesta y acciones</button><button type="button" data-verify="${n}">Comprobar guardado</button><button type="button" class="notify" data-notify="${n}">✉ Notificar responsables</button><button type="button" class="notify" data-sendanswer="${n}" ${answered?'':'disabled'}>✉ Enviar respuesta a J. Arribas</button>${n>16?'<button type="button" data-delete="'+n+'" style="color:#c9e6da;border-color:#c9e6da">🗑 Eliminar pregunta</button>':''}<span id="saved${n}" class="save-note" aria-live="polite">${r.updated_at?'Última modificación: '+esc(fmt(r)):'Pendiente de respuesta'}</span></div><div class="actions"><a href="#r${n}">Ir directamente a la respuesta ↓</a><a href="#p${n}" data-copy="${n}">Copiar enlace al punto</a><a href="#nav">↑ Volver al índice</a></div></section>`);}
 function counts(){const a=data.filter(r=>(r.respuesta||'').trim()).length;document.getElementById('totalCount').textContent=data.length;document.getElementById('answeredCount').textContent=a;document.getElementById('pendingCount').textContent=data.length-a}
 function setStatus(n,ans){const s=document.getElementById('status'+n);const a=!!(ans||'').trim();s.textContent=a?'Contestado':'Pendiente';s.classList.toggle('answered',a)}
 
@@ -242,7 +244,7 @@ sb.channel('puntos-rt').on('postgres_changes',{event:'*',schema:'public',table:'
  const a=document.getElementById('answer'+r.id),b=document.getElementById('action'+r.id),d=document.getElementById('done'+r.id);
  if(document.activeElement!==a&&!pending.has(r.id))a.value=r.respuesta||'';
  if(document.activeElement!==b&&!pending.has(r.id))b.value=r.accion||'';
- d.checked=!!r.hecho;setStatus(r.id,a.value);counts();
+ d.checked=!!r.hecho;setStatus(r.id,a.value);counts();if(typeof toggleSendBtn==='function')toggleSendBtn(r.id);
  if(r.updated_by&&r.updated_by!==session.user.email)note(r.id,'↻ Actualizado por '+fmt(r),true);
 }).subscribe();
 
@@ -326,6 +328,34 @@ async function notificar(r,nuevo){const n=r.id;
  location.href='mailto:'+to.join(',')+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
  note(n,'✉ Correo preparado para '+to.length+' responsable'+(to.length>1?'s':'')+' de '+r.area+'. Revísalo y pulsa Enviar.',true);return true}
 root.addEventListener('click',e=>{const b=e.target.closest('[data-notify]');if(!b)return;const r=data.find(x=>x.id===+b.dataset.notify);if(r)notificar(r,false)});
+
+/* ---------- Enviar respuesta al responsable de proyecto ---------- */
+const JEFE_PROYECTO='jorge.arribas@stratesys-ts.com';
+function recorta(t,max){t=String(t||'').trim();return t.length>max?t.slice(0,max)+'… (texto completo en la web)':t}
+async function enviarRespuesta(n){
+ if(pending.has(n)){clearTimeout(pending.get(n));pending.delete(n);await saveOne(n)}
+ const r=data.find(x=>x.id===n);if(!r)return;
+ const respuesta=document.getElementById('answer'+n).value.trim();
+ if(!respuesta){note(n,'⚠ Este punto todavía no tiene respuesta.',false);return}
+ if(respuesta!==(r.respuesta||'').trim())await saveOne(n);
+ const num=String(n).padStart(2,'0'),url=location.href.split('#')[0]+'#p'+n;
+ const accion=document.getElementById('action'+n).value.trim(),hecho=document.getElementById('done'+n).checked;
+ const nImg=adjuntos.filter(a=>a.punto_id===n).length;
+ const asunto='[Albacora] Respuesta · '+(r.area?r.area+' · ':'')+'Punto '+num+' · '+r.titulo;
+ const cuerpo='Hola Jorge,\n\nSe ha dado respuesta a una pregunta del seguimiento del proyecto Albacora:\n\nPunto '+num+' · '+r.titulo+
+  (r.area?'\nÁrea: '+r.area:'')+'\nResponsables: '+(r.responsables||'-')+
+  '\n\nPregunta:\n'+recorta(r.pregunta,600)+
+  '\n\nRespuesta:\n'+recorta(respuesta,1000)+
+  (accion?'\n\nAcciones propuestas:\n'+recorta(accion,500)+'\nAcción realizada: '+(hecho?'Sí':'No'):'')+
+  (nImg?'\n\nImágenes adjuntas: '+nImg+' (disponibles en la web)':'')+
+  '\n\nÚltima modificación: '+(fmt(r)||'-')+
+  '\n\nPuedes ver el punto completo aquí:\n'+url+'\n\nUn saludo.';
+ location.href='mailto:'+JEFE_PROYECTO+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
+ note(n,'✉ Correo para '+JEFE_PROYECTO+' preparado. Revísalo y pulsa Enviar.',true)}
+function toggleSendBtn(n){const b=document.querySelector('[data-sendanswer="'+n+'"]'),a=document.getElementById('answer'+n);if(b&&a){const ok=!!a.value.trim();b.disabled=!ok;b.title=ok?'Enviar la respuesta por correo a '+JEFE_PROYECTO:'Escribe primero una respuesta'}}
+data.forEach(r=>toggleSendBtn(r.id));
+root.addEventListener('input',e=>{const m=/^answer(\d+)$/.exec(e.target.id||'');if(m)toggleSendBtn(+m[1])});
+root.addEventListener('click',e=>{const b=e.target.closest('[data-sendanswer]');if(b&&!b.disabled)enviarRespuesta(+b.dataset.sendanswer)});
 
 /* ---------- Exportar a Excel (CSV) ---------- */
 document.getElementById('export').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
