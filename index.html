@@ -259,7 +259,7 @@ document.getElementById('statusFilter').addEventListener('change',applyFilter);
 document.getElementById('addForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('addMsg');
  const titulo=document.getElementById('newTitle').value.trim(),responsables=document.getElementById('newOwners').value.trim(),pregunta=document.getElementById('newQuestion').value.trim(),area=document.getElementById('newArea').value||null;
  if(!titulo||!pregunta){msg.textContent='Completa el título y la pregunta.';return}
- for(let i=0;i<3;i++){const {data:mx}=await sb.from('puntos').select('id').order('id',{ascending:false}).limit(1);const id=(mx?.[0]?.id||0)+1;
+ for(let i=0;i<3;i++){const {data:sig,error:eSig}=await sb.rpc('siguiente_id_punto');if(eSig){msg.textContent='⚠ '+eSig.message;msg.style.color='#b42318';return}const id=sig;
   const {data:r,error}=await sb.from('puntos').insert({id,titulo,responsables,pregunta,area,Propietario:session.user.email}).select().single();
   if(!error){if(!data.some(x=>x.id===r.id)){data.push(r);renderPoint(r);counts()}e.target.reset();document.getElementById('search').value='';applyFilter();msg.textContent='✓ Punto '+id+' añadido y compartido con el equipo.';msg.style.color='#176a48';location.hash='p'+id;
    if(area&&confirm('Punto '+id+' añadido.\n¿Quieres notificar ahora a los responsables del área «'+area+'»?')){const ok=await notificar(r,true);if(ok)msg.textContent='✓ Punto '+id+' añadido. Correo preparado: revísalo y pulsa Enviar.'}
