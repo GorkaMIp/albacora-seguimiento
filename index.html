@@ -167,12 +167,12 @@ const sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_K
 const root=document.getElementById('items'),nav=document.getElementById('nav');
 const gate=document.getElementById('authGate'),gateMsg=document.getElementById('authMsg');
 let data=[];const pending=new Map();let areas=[];
-let nombresArea={};
-async function loadAreas(){const {data:a,error}=await sb.from('responsables_area').select('id,area,Name').order('id');
- if(error){console.warn('Áreas:',error.message);areas=[];return}
- nombresArea={};(a||[]).forEach(x=>{const ar=String(x.area||'').trim(),nm=String(x.Name||'').trim();if(!ar)return;nombresArea[ar]=nombresArea[ar]||[];if(nm&&!nombresArea[ar].includes(nm))nombresArea[ar].push(nm)});
- areas=Object.keys(nombresArea).sort((x,y)=>x.localeCompare(y,'es'))}
-function nombresDe(area){return (nombresArea[area]||[]).join(' · ')}
+let nombresArea={},nombresStratesys=[];const TRANSVERSAL='Transversal';
+async function loadAreas(){const {data:a,error}=await sb.from('responsables_area').select('id,area,email,Name').order('id');
+ if(error){console.warn('Áreas:',error.message);areas=[TRANSVERSAL];return}
+ nombresArea={};nombresStratesys=[];(a||[]).forEach(x=>{const ar=String(x.area||'').trim(),nm=String(x.Name||'').trim(),em=String(x.email||'').trim().toLowerCase();if(!ar)return;nombresArea[ar]=nombresArea[ar]||[];if(nm&&!nombresArea[ar].includes(nm))nombresArea[ar].push(nm);if(nm&&em.endsWith('@stratesys-ts.com')&&!nombresStratesys.includes(nm))nombresStratesys.push(nm)});
+ areas=Object.keys(nombresArea).filter(x=>x!==TRANSVERSAL).sort((x,y)=>x.localeCompare(y,'es'));areas.push(TRANSVERSAL)}
+function nombresDe(area){return area===TRANSVERSAL?nombresStratesys.join(' · '):(nombresArea[area]||[]).join(' · ')}
 function areaOptions(cur){cur=cur||'';return '<option value="">— Sin área —</option>'+areas.map(a=>'<option value="'+esc(a)+'"'+(a===cur?' selected':'')+'>'+esc(a)+'</option>').join('')+(cur&&!areas.includes(cur)?'<option value="'+esc(cur)+'" selected>'+esc(cur)+'</option>':'')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(r){return r.updated_at?new Date(r.updated_at).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})+(r.updated_by?' · '+r.updated_by:''):''}
@@ -319,16 +319,17 @@ root.addEventListener('change',async e=>{const s=e.target.closest('[data-area]')
  const {data:upd,error}=await sb.from('puntos').update(cambios).eq('id',n).select().single();
  if(error){note(n,'⚠ No se guardó el área: '+error.message,false);return}
  Object.assign(data.find(r=>r.id===n),upd);pintaResponsables(n,upd.responsables);
- note(n,'✓ Área guardada: '+(area||'sin área')+(cambios.responsables?' · responsables actualizados':''),true)});
+note(n,'✓ Área guardada: '+(area||'sin área')+(cambios.responsables?' · responsables actualizados':''),true);
+ if(area===TRANSVERSAL&&confirm('Pregunta asignada al área Transversal.\n¿Quieres notificar ahora a los responsables de Stratesys de todas las áreas?'))notificar(data.find(r=>r.id===n),false)});
 
 /* ---------- Notificar por correo a los responsables del área ---------- */
 const EMAIL_RE=/^[^\s@;,]+@[^\s@;,]+\.[a-z]{2,}$/i;
 async function notificar(r,nuevo){const n=r.id;
  if(!r.area){note(n,'⚠ Asigna primero un área a este punto para saber a quién notificar.',false);return false}
  note(n,'Buscando responsables del área '+r.area+'...');
- const {data:resp,error}=await sb.from('responsables_area').select('email').eq('area',r.area);
+const esTrans=r.area===TRANSVERSAL;const {data:resp,error}=esTrans?await sb.from('responsables_area').select('email'):await sb.from('responsables_area').select('email').eq('area',r.area);
  if(error){note(n,'⚠ No se pudieron leer los responsables: '+error.message,false);return false}
- const to=[...new Set((resp||[]).map(x=>String(x.email||'').trim().toLowerCase()).filter(x=>EMAIL_RE.test(x)))];
+const to=[...new Set((resp||[]).map(x=>String(x.email||'').trim().toLowerCase()).filter(x=>EMAIL_RE.test(x)&&(!esTrans||x.endsWith('@stratesys-ts.com'))))];
  if(!to.length){note(n,'⚠ El área «'+r.area+'» no tiene responsables en la tabla responsables_area.',false);return false}
  const num=String(n).padStart(2,'0');const url=location.href.split('#')[0]+'#p'+n;
  const preg=(r.pregunta||'').length>1200?r.pregunta.slice(0,1200)+'…':(r.pregunta||'');
